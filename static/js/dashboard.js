@@ -225,6 +225,9 @@ async function loadDashboard(courses, silent) {
 function render(d) {
   renderKpi(d.kpi, d.selected_courses);
   renderOverview(d.overview, d.selected_courses);
+  renderParticipation(d.participation);
+  renderCourseTrends(d.course_trends, d.selected_courses);
+  renderDistributions(d.items);
   renderCategories(d.categories);
   renderItems(d.items, d.categories);
   renderRanking(d.course_ranking, d.selected_courses);
@@ -323,6 +326,116 @@ function renderKpi(k, selected) {
   $("#kpi-respondents").textContent = k.respondents;
   const n = Array.isArray(selected) ? selected.length : 0;
   $("#kpi-courses-sub").textContent = n ? `선택한 ${n}개 강좌` : `전체 ${k.course_count}개 강좌`;
+}
+
+function metricText(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function renderParticipation(p) {
+  const totals = $("#participation-totals");
+  const list = $("#participation-rows");
+  if (!totals || !list || !p) return;
+  totals.replaceChildren();
+  list.replaceChildren();
+  const rate = p.rate == null ? (p.excess || p.unlinked ? "확인 필요" : "인원 미등록") : `${p.rate.toFixed(1)}%`;
+  [["응답률 · 회차 합산", rate], ["최종 참석 · 연인원", p.attendees == null ? "미등록" : `${p.attendees}명`],
+    ["연결된 설문 응답", `${p.responses}건`]].forEach(([label, value]) => {
+    const block = document.createElement("div");
+    block.append(metricText("span", label), metricText("strong", value));
+    totals.appendChild(block);
+  });
+  const notes = [];
+  if (p.excess) notes.push(`응답 수가 참석인원보다 많은 ${p.excess}개 회차는 확인이 필요해 합산 응답률 계산을 보류했습니다.`);
+  if (p.missing) notes.push(`참석인원 미등록 회차가 있어 합산 응답률을 계산하지 않았습니다.`);
+  if (p.unlinked) notes.push(`설문 데이터가 연결되지 않은 ${p.unlinked}개 회차가 있어 합산 응답률 계산을 보류했습니다.`);
+  $("#participation-note").textContent = notes.join(" ") || "설문 응답 수 ÷ 최종 참석인원 × 100으로 계산합니다.";
+  p.rows.forEach((row) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(metricText("td", row.date ? row.date.slice(5).replace("-", "/") : "날짜 미확인"));
+    const nameCell = document.createElement("td");
+    const name = metricText(row.source ? "a" : "span", row.name);
+    if (row.source) { name.href = row.source; name.target = "_blank"; name.rel = "noopener noreferrer"; }
+    nameCell.appendChild(name);
+    tr.append(nameCell, metricText("td", row.attendees == null ? "미등록" : `${row.attendees}명`),
+      metricText("td", row.responses == null ? "미연결" : `${row.responses}건`));
+    tr.appendChild(metricText("td", row.rate == null ? (row.status === "excess" ? "확인 필요" : row.status === "unlinked" ? "미연결" : "미등록") : `${row.rate.toFixed(1)}%`,
+      row.status === "excess" ? "metric-check" : ""));
+    tr.appendChild(metricText("td", row.score == null ? (row.status === "unlinked" ? "미연결" : "평가 없음") : `${row.score.toFixed(2)}점`));
+    list.appendChild(tr);
+  });
+}
+
+function renderCourseTrends(series, selected) {
+  const select = $("#trend-course");
+  if (!select) return;
+  const keep = select.value;
+  select.replaceChildren();
+  (series || []).forEach((s) => {
+    const opt = metricText("option", s.name);
+    opt.value = s.name;
+    select.appendChild(opt);
+  });
+  select.disabled = !series || !series.length;
+  $("#trend-chart-box").classList.toggle("hidden", select.disabled);
+  if (select.disabled) {
+    select.appendChild(metricText("option", "비교할 회차 없음"));
+    $("#trend-note").textContent = "날짜를 확인할 수 있는 같은 과정의 설문이 2회차 이상 모이면 추이를 표시합니다.";
+    if (charts["trend-chart"]) { charts["trend-chart"].destroy(); delete charts["trend-chart"]; }
+    return;
+  }
+  if (series.some((s) => s.name === keep)) select.value = keep;
+  const draw = () => {
+    const s = series.find((s) => s.name === select.value);
+    $("#trend-note").textContent = `${selected && selected.length ? "선택한 강좌와 같은 과정의 전체 이력" : "같은 과정의 전체 이력"} · ${s.points.length}회차 · 단계가 다른 과정은 별도 비교합니다.`;
+    drawChart("trend-chart", {
+      type: "line",
+      data: { labels: s.points.map((p) => p.date.slice(5).replace("-", "/")),
+        datasets: [{ label: "평균 만족도", data: s.points.map((p) => p.score), borderColor: PRIMARY,
+          backgroundColor: PRIMARY, tension: 0, pointRadius: 5, borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false,
+        scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } }, x: { grid: { display: false } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          title: (items) => s.points[items[0].dataIndex].course,
+          label: (item) => `${item.parsed.y.toFixed(2)}점 · 응답 ${s.points[item.dataIndex].responses}건`,
+        } } } },
+    });
+  };
+  select.onchange = draw;
+  draw();
+}
+
+function renderDistributions(items) {
+  const list = $("#distribution-rows");
+  if (!list) return;
+  list.replaceChildren();
+  (items || []).forEach((item) => {
+    const d = item.distribution;
+    if (!d) return;
+    const row = document.createElement("div");
+    row.className = "distribution-row";
+    const track = document.createElement("div");
+    track.className = "distribution-track";
+    const labels = [];
+    [["low", "1~2점"], ["neutral", "3점"], ["high", "4~5점"]].forEach(([key, label]) => {
+      const pct = d.total ? d[key] / d.total * 100 : 0;
+      labels.push(`${label} ${d[key]}건(${pct.toFixed(1)}%)`);
+      if (!d[key]) return;
+      const segment = metricText("span", pct >= 12 ? `${Math.round(pct)}%` : "", "dist-" + key);
+      segment.style.width = `${pct}%`;
+      track.appendChild(segment);
+    });
+    if (!d.total) track.appendChild(metricText("span", "응답 없음", "distribution-empty"));
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", labels.join(" · "));
+    track.title = labels.join(" · ");
+    row.append(metricText("span", item.name), track, metricText("span", `${d.total}건`, "distribution-count"),
+      metricText("small", labels.join(" · "), "distribution-breakdown"));
+    list.appendChild(row);
+  });
 }
 
 function renderCategories(cats) {

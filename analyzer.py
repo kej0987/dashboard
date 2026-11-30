@@ -18,6 +18,8 @@ from collections import Counter
 
 import pandas as pd
 
+from course_metrics import participation_and_trends, score_distribution
+
 
 # ---------------------------------------------------------------------------
 # 평가항목 범위 식별 (질문 전문 일부)
@@ -512,6 +514,7 @@ def analyze(df, courses=None, filename=None, survey="training"):
             "category": meta[c]["category"],
             "score": _mean(sub[c]),
             "count": int(pd.to_numeric(sub[c], errors="coerce").notna().sum()),
+            "distribution": score_distribution(sub[c]),
         }
         for c in rating_cols
     ]
@@ -560,6 +563,7 @@ def analyze(df, courses=None, filename=None, survey="training"):
             csub = df[df[course_col].astype(str).str.strip() == cname]
             course_scores[cname] = {meta[c]["name"]: _mean(csub[c]) for c in ordered_cols}
 
+    participation, trends = participation_and_trends(df, course_col, rating_cols, selected, survey)
     return {
         "filename": filename,
         "selected_courses": selected,
@@ -573,6 +577,8 @@ def analyze(df, courses=None, filename=None, survey="training"):
         },
         "categories": [{"name": cat, "score": cat_scores[cat]} for cat in CATEGORY_ORDER],
         "items": items,
+        "participation": participation,
+        "course_trends": trends,
         "course_ranking": course_ranking(df, rating_cols),
         "keywords": keywords,
         "subjective_responses": subj_responses,  # 강좌 필터 시 원본 응답 그대로 노출용

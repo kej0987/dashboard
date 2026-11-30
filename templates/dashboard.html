@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>엘리스랩 만족도 대시보드</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=20261130-overview" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261201-metrics" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -24,6 +24,7 @@
       <nav class="nav">
         <a href="#sec-kpi" class="nav-item active">개요</a>
         <a href="#sec-overview" class="nav-item">종합 분석</a>
+        <a href="#sec-participation" class="nav-item">참여·추이</a>
         <a href="#sec-category" class="nav-item">카테고리별 평균</a>
         <a href="#sec-items" class="nav-item">항목별 분석</a>
         <a href="#sec-ranking" class="nav-item">강좌별 순위</a>
@@ -130,6 +131,32 @@
           </div>
         </section>
 
+        <section id="sec-participation" class="section">
+          <h2 class="section-title">회차별 참여·만족도 추이</h2>
+          <div class="card">
+            <div class="participation-totals" id="participation-totals"></div>
+            <p class="metric-note" id="participation-note"></p>
+            <details class="metric-details">
+              <summary>회차별 참석인원·응답률 보기</summary>
+              <div class="metric-table-wrap" role="region" aria-label="회차별 참석인원과 응답률" tabindex="0">
+                <table class="metric-table">
+                  <thead><tr><th scope="col">교육일</th><th scope="col">강좌</th><th scope="col">최종 참석</th><th scope="col">설문 응답</th><th scope="col">응답률</th><th scope="col">만족도</th></tr></thead>
+                  <tbody id="participation-rows"></tbody>
+                </table>
+              </div>
+              <p class="metric-note">훈련비과정 인원 출처: <a href="https://elicer.atlassian.net/browse/EK-72" target="_blank" rel="noopener noreferrer">EK-72 하위 강좌</a> 및 담당자 확인. 수료인원을 최종 참석인원으로 사용합니다. 참석인원은 회차별 합계(연인원)입니다. 설문 미연결 회차는 0%로 추정하지 않습니다. Jira 실시간 연동은 아닙니다.</p>
+            </details>
+          </div>
+          <div class="card">
+            <div class="metric-heading">
+              <h3>같은 과정의 회차별 만족도</h3>
+              <div><label for="trend-course">비교 과정</label> <select id="trend-course"></select></div>
+            </div>
+            <p class="metric-note" id="trend-note"></p>
+            <div class="trend-chart-box" id="trend-chart-box"><canvas id="trend-chart" aria-label="같은 과정의 회차별 만족도 추이" role="img"></canvas></div>
+          </div>
+        </section>
+
         <!-- 카테고리별 평균 -->
         <section id="sec-category" class="section">
           <h2 class="section-title">카테고리별 평균</h2>
@@ -149,6 +176,12 @@
               <div class="chart-box"><canvas id="radar-chart"></canvas></div>
             </div>
           </div>
+          <details class="card metric-details">
+            <summary>항목별 점수 분포 보기</summary>
+            <p class="metric-note">선택 범위의 유효한 1~5점 응답 기준입니다. 막대에 각 점수 구간의 비율을 표시하며, 응답 수를 함께 확인할 수 있습니다.</p>
+            <div class="distribution-legend"><span>1~2점</span><span>3점</span><span>4~5점</span></div>
+            <div id="distribution-rows"></div>
+          </details>
           <div class="card">
             <h3>항목별 점수 상세 <span class="card-tag">점수순 정렬</span></h3>
             <div class="highlight-row" id="highlight-row"></div>
@@ -218,6 +251,6 @@
     <p id="overlay-text">데이터를 분석하는 중...</p>
   </div>
 
-  <script src="/static/js/dashboard.js?v=20261130-overview"></script>
+  <script src="/static/js/dashboard.js?v=20261201-metrics"></script>
 </body>
 </html>

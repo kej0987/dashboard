@@ -478,12 +478,53 @@ body.theme-support .nav-item.active:hover { background: #D97706; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 /* ---------- 반응형 ---------- */
+.participation-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.participation-totals > div { display: flex; flex-direction: column; gap: 8px; }
+.participation-totals span { font-size: 14px; color: #62697D; }
+.participation-totals strong { font-size: 28px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.metric-note { font-size: 14px; line-height: 1.7; color: #62697D; margin: 12px 0; }
+.metric-note a { color: var(--primary); }
+.metric-details summary { cursor: pointer; font-size: 15px; font-weight: 700; color: var(--primary); padding: 8px 0; }
+.metric-details summary:focus-visible, #trend-course:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.metric-table-wrap { overflow-x: auto; margin-top: 14px; }
+.metric-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.metric-table th, .metric-table td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.metric-table th { background: var(--bg); font-weight: 700; }
+.metric-table td:nth-child(2) { min-width: 240px; max-width: 420px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.metric-table a { color: var(--text); text-decoration-color: #C5BFEC; text-underline-offset: 3px; }
+.metric-check { color: #B45309; font-weight: 700; }
+.metric-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.metric-heading h3 { margin: 0; }
+.metric-heading label { font-size: 14px; }
+#trend-course { max-width: 100%; padding: 8px 10px; border: 1px solid #D3D6DF; border-radius: 6px; background: white; color: var(--text); font: inherit; font-size: 14px; }
+.trend-chart-box { position: relative; height: 260px; min-width: 0; }
+.trend-chart-box canvas { max-width: 100%; }
+.distribution-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; margin: 16px 0; }
+.distribution-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 7px; background: #B45309; }
+.distribution-legend span:nth-child(2)::before { background: #8A8FA3; }
+.distribution-legend span:nth-child(3)::before { background: var(--primary); }
+.distribution-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 52px; gap: 5px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.distribution-track { display: flex; height: 28px; overflow: hidden; border-radius: 4px; background: var(--bg); }
+.distribution-track > span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dist-low { background: #B45309; }
+.dist-neutral { background: #747B8F; }
+.dist-high { background: var(--primary); }
+.distribution-count { text-align: right; font-variant-numeric: tabular-nums; }
+.distribution-breakdown { grid-column: 2 / -1; color: #62697D; font-size: 13px; line-height: 1.7; }
+.distribution-track > .distribution-empty { color: #62697D; font-size: 14px; width: 100%; }
 @media (max-width: 1080px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .category-grid { grid-template-columns: 1fr; }
   .chart-row { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
+  .participation-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .participation-totals > div:first-child { grid-column: 1 / -1; }
+  .metric-heading > div { max-width: 100%; }
+  .distribution-row { grid-template-columns: 1fr 42px; }
+  .distribution-track { grid-column: 1 / -1; grid-row: auto; }
+  .distribution-count { grid-column: 2; grid-row: 1; }
+  .distribution-breakdown { grid-column: 1 / -1; }
   .sidebar { display: none; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kpi-card { padding: 16px; min-width: 0; }
