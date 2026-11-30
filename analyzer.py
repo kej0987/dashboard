@@ -197,13 +197,23 @@ def get_support_rating_columns(df):
     return cols, meta
 
 
+def _course_date_sort_key(course):
+    # 설문은 연도별로 구분되며 강좌명은 M/D(요일) 형식으로 시작한다.
+    match = re.match(r"^(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", course)
+    if match:
+        month, day = map(int, match.groups())
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            return (-month, -day, course)
+    return (0, 0, course)  # 날짜 없는 강좌는 마지막에 표시한다.
+
+
 def get_courses(df):
     course_col = get_course_col(df)
     if not course_col:
         return []
     vals = df[course_col].dropna().astype(str).str.strip()
     vals = vals[vals != ""]
-    return sorted(vals.unique().tolist())
+    return sorted(vals.unique().tolist(), key=_course_date_sort_key)
 
 
 def get_subjective_responses(df):
