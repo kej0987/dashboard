@@ -290,8 +290,9 @@ body.theme-support .nav-item.active:hover { background: #D97706; }
 
 /* ---------- 차트 ---------- */
 .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: stretch; margin-bottom: var(--gap); }
-.chart-card { margin-bottom: 0; display: flex; flex-direction: column; }
-.chart-box { position: relative; height: 360px; flex: 1; }
+.chart-card { margin-bottom: 0; display: flex; flex-direction: column; min-width: 0; }
+.chart-box { position: relative; height: 360px; flex: 1; min-width: 0; }
+.chart-box canvas { max-width: 100%; }
 .chart-box.small { height: 300px; }
 .chart-box.wide { height: 420px; }
 
@@ -392,20 +393,25 @@ body.theme-support .nav-item.active:hover { background: #D97706; }
 }
 .ai-summary p { font-size: 14px; line-height: 1.65; color: var(--text); margin: 0; }
 
-/* 종합 분석 요약 카드 (KPI 바로 아래) */
-.overview-body { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
-.overview-line {
-  display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: start;
-  font-size: 15px; line-height: 1.75; color: var(--text);
-}
-/* 라벨을 박스로 감싸 세 항목이 한눈에 구분되게 함 */
-.overview-line strong {
-  justify-self: start; padding: 3px 12px; border-radius: 6px;
-  font-size: 13.5px; font-weight: 700; line-height: 1.6; white-space: nowrap;
-}
-.overview-line .ov-good { background: #DCFCE7; color: #15803D; }
-.overview-line .ov-bad { background: #FFEDD5; color: #C2410C; }
-.overview-line .ov-action { background: var(--primary-light); color: var(--primary); }
+/* KPI 바로 아래의 세 가지 핵심 요약과 펼쳐 보는 근거 */
+.overview-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.overview-highlight { min-width: 0; }
+.overview-highlight + .overview-highlight { border-left: 1px solid var(--border); padding-left: 22px; }
+.overview-label { display: inline-block; padding: 3px 9px; border-radius: 5px; font-size: 14px; font-weight: 700; }
+.overview-highlight h3 { font-size: 19px; line-height: 1.45; margin: 12px 0 8px; word-break: keep-all; overflow-wrap: anywhere; }
+.overview-highlight p { font-size: 14px; line-height: 1.65; color: #62697D; word-break: keep-all; overflow-wrap: anywhere; }
+.ov-good { background: #DCFCE7; color: #15803D; }
+.ov-improve { background: #FFEDD5; color: #C2410C; }
+.ov-action { background: var(--primary-light); color: var(--primary); }
+.overview-evidence { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 15px; }
+.overview-evidence summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--primary); padding: 4px 0; }
+.overview-evidence summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 3px; }
+.evidence-note { font-size: 14px; line-height: 1.65; color: #62697D; margin: 12px 0; }
+.evidence-topic { margin-top: 18px; }
+.evidence-topic h4 { font-size: 14px; margin-bottom: 8px; }
+.evidence-topic blockquote { font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid #DCD8FF; padding: 8px 14px; margin: 8px 0; background: var(--primary-soft); }
+#overview-hint { margin: 14px 0 0; line-height: 1.6; color: #62697D; }
+.kpi-value { font-variant-numeric: tabular-nums; }
 
 /* 주관식 원본 응답 (강좌 필터 시) */
 .raw-response-list { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
@@ -479,7 +485,12 @@ body.theme-support .nav-item.active:hover { background: #D97706; }
 }
 @media (max-width: 760px) {
   .sidebar { display: none; }
-  .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kpi-card { padding: 16px; min-width: 0; }
+  .kpi-card .kpi-icon { display: none; }
+  .kpi-value { font-size: 28px; }
+  .multiselect { min-width: 0; width: 100%; max-width: 100%; }
+  .filter-bar-label { white-space: normal; }
   .dashboard { padding: 20px 18px 48px; }
   .item-row { grid-template-columns: 44px 1fr 56px; }
   .item-row .item-bar { display: none; }
@@ -487,6 +498,8 @@ body.theme-support .nav-item.active:hover { background: #D97706; }
   .rank-row .rank-bar { display: none; }
 }
 
-@media (max-width: 760px) {
-  .overview-line { grid-template-columns: 1fr; gap: 6px; }
+@media (max-width: 1100px) {
+  .overview-body { grid-template-columns: 1fr; gap: 18px; }
+  .overview-highlight + .overview-highlight { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 18px; }
+  .overview-highlight h3 { margin-top: 8px; }
 }

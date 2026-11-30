@@ -421,39 +421,64 @@ def course_ranking(df, rating_cols):
 # ---------------------------------------------------------------------------
 # 메인 분석
 # ---------------------------------------------------------------------------
-def overview_summary(kpi, categories, items, course_ranking, keywords=None):
-    """숫자+키워드 기반 자동 요약(규칙기반, API 불필요) — ai_keywords.analyze_overview 가
-    ANTHROPIC_API_KEY 미설정으로 None 을 반환할 때의 폴백. "당연한 소리"가 아니라
-    최고/최저 항목·부정 키워드를 인용해 잘하는 것/문제/할 일 3줄로 구성한다."""
-    if not items:
-        return ""
-    best_item = max(items, key=lambda i: i["score"])
-    worst_item = min(items, key=lambda i: i["score"])
-    neg_words = [k["word"] for k in (keywords or {}).get("negative", [])[:3]]
-    pos_words = [k["word"] for k in (keywords or {}).get("positive", [])[:2]]
+OVERVIEW_TOPICS = [
+    ("시간·진도", r"시간|진도|속도|빠르|느리|따라가|따라\s*가기",
+     "실습 시간과 진행 속도 조정 여부를 결정하세요."),
+    ("실습·업무 활용", r"실습|실무|업무|적용|활용",
+     "업무별 실습 예제 보강 여부를 결정하세요."),
+    ("난이도·사전 준비", r"난이도|어려|어렵|기초|초보|사전|수준",
+     "사전 안내와 수준별 과제 도입 여부를 결정하세요."),
+    ("자료·복습", r"자료|교재|복습|녹화|다시\s*보기",
+     "복습 자료와 실습 안내 보강 여부를 결정하세요."),
+]
 
-    good = f"잘하고 있는 것: '{best_item['name']}'이 {best_item['score']:.2f}점으로 가장 높게 평가되었습니다"
-    if pos_words:
-        good += f" ('{', '.join(pos_words)}' 언급 다수)."
-    else:
-        good += "."
 
-    bad = f"문제가 되는 것: '{worst_item['name']}'이 {worst_item['score']:.2f}점으로 가장 낮아 개선이 시급합니다"
-    if neg_words:
-        bad += f" (주관식에서 '{', '.join(neg_words)}' 관련 언급이 반복됨)."
-    else:
-        bad += "."
+def overview_insights(full):
+    """선택 범위의 실제 점수·원문으로 요약한다. 주제 언급을 불만이나 원인으로 추정하지 않는다."""
+    items = [i for i in full["items"] if i.get("count", 0) > 0]
+    responses = [str(t).strip() for t in full["subjective_responses"]
+                 if str(t).strip().lower().rstrip(".!?…") not in NO_RESPONSE]
+    evidence = []
+    for topic, pattern, action in OVERVIEW_TOPICS:
+        matches = [text for text in responses if re.search(pattern, text)]
+        if matches:
+            evidence.append({
+                "topic": topic, "count": len(matches),
+                # 한 응답은 주제별로 1건만 센다. 표시할 원문 예시만 중복을 제외한다.
+                "examples": list(dict.fromkeys(matches))[:2],
+                "action": action,
+            })
+    evidence.sort(key=lambda row: row["count"], reverse=True)
 
-    if course_ranking and len(course_ranking) > 1:
-        low_course = min(course_ranking, key=lambda c: c["score"])
-        action = (
-            f"다음에 할 일: 다음 기수에서는 '{worst_item['name']}' 항목을 우선 점검하고, "
-            f"특히 '{low_course['course']}'({low_course['score']:.2f}점)의 운영 방식을 함께 검토해 보세요."
-        )
-    else:
-        action = f"다음에 할 일: 다음 기수에서는 '{worst_item['name']}' 항목을 우선 점검해 보세요."
+    good = {"label": "잘한 점", "tone": "good", "title": "평가항목 응답 없음",
+            "description": "평가 응답이 모이면 강점을 확인할 수 있습니다."}
+    improve = {"label": "개선할 부분", "tone": "improve", "title": "점수 비교 대기",
+               "description": "평가 응답이 없어 개선 항목을 정하지 않았습니다."}
+    if items:
+        best = max(items, key=lambda i: i["score"])
+        worst = min(items, key=lambda i: i["score"])
+        good.update(title=f"{best['name']} {best['score']:.2f}점",
+                    description=f"평가항목 중 최고 점수 · 해당 항목 응답 {best['count']}건")
+        if best["score"] == worst["score"]:
+            improve.update(title="항목 간 점수 차이 없음",
+                           description="점수만으로 개선 우선순위를 정하기 어렵습니다.")
+        else:
+            improve.update(title=f"{worst['name']} {worst['score']:.2f}점",
+                           description="평가항목 중 상대적으로 낮은 점수로, 개선 여지를 확인할 부분입니다.")
 
-    return "\n".join([good, bad, action])
+    action = {"label": "다음 실행", "tone": "action", "title": "운영 개선안 검토",
+              "description": "항목별 응답과 운영 기록을 확인해 다음 기수의 조정 사항을 정하세요."}
+    if evidence:
+        top = evidence[0]
+        action.update(title=f"{top['topic']} 의견부터 확인",
+                      description=f"원문을 확인한 뒤 {top['action']}")
+    highlights = [good, improve, action]
+    return {
+        "engine": "rule", "highlights": highlights,
+        "summary": "\n".join(f"{r['label']}: {r['title']}. {r['description']}" for r in highlights),
+        "response_count": len(responses),
+        "evidence": [{k: v for k, v in row.items() if k != "action"} for row in evidence],
+    }
 
 
 def analyze(df, courses=None, filename=None, survey="training"):
@@ -486,6 +511,7 @@ def analyze(df, courses=None, filename=None, survey="training"):
             "label": meta[c]["label"],
             "category": meta[c]["category"],
             "score": _mean(sub[c]),
+            "count": int(pd.to_numeric(sub[c], errors="coerce").notna().sum()),
         }
         for c in rating_cols
     ]

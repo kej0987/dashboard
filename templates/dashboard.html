@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>엘리스랩 만족도 대시보드</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=20260921" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261130-overview" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -98,9 +98,9 @@
                 <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg>
               </div>
               <div class="kpi-body">
-                <span class="kpi-label">교육 효과</span>
+                <span class="kpi-label">체감 교육 효과</span>
                 <span class="kpi-value" id="kpi-effect">-</span>
-                <span class="kpi-sub">5점 만점</span>
+                <span class="kpi-sub">자기평가 · 5점 만점</span>
               </div>
             </div>
             <div class="kpi-card accent">
@@ -109,7 +109,7 @@
               </div>
               <div class="kpi-body">
                 <span class="kpi-label">응답 현황</span>
-                <span class="kpi-value"><span id="kpi-respondents">-</span><small>명</small></span>
+                <span class="kpi-value"><span id="kpi-respondents">-</span><small>건</small></span>
                 <span class="kpi-sub" id="kpi-courses-sub">- 개 강좌</span>
               </div>
             </div>
@@ -118,9 +118,14 @@
 
         <!-- 종합 분석 요약 -->
         <section id="sec-overview" class="section">
-          <h2 class="section-title">종합 분석 요약</h2>
+          <h2 class="section-title">만족도·개선 요약</h2>
           <div class="card hidden" id="overview-card">
             <div class="overview-body" id="overview-body"></div>
+            <details class="overview-evidence" id="overview-evidence">
+              <summary id="overview-evidence-label">관련 의견 근거 보기</summary>
+              <p class="evidence-note">빈 응답·'없음' 등을 제외한 주관식에서 주제 단어를 포함한 응답을 셉니다. 긍정·개선 의견이 함께 포함되며, 한 응답은 여러 주제에 포함될 수 있습니다. 아래는 원문 예시입니다.</p>
+              <div id="overview-evidence-list"></div>
+            </details>
             <p class="card-hint" id="overview-hint">전체 데이터 기준 요약입니다.</p>
           </div>
         </section>
@@ -213,6 +218,6 @@
     <p id="overlay-text">데이터를 분석하는 중...</p>
   </div>
 
-  <script src="/static/js/dashboard.js?v=20260921"></script>
+  <script src="/static/js/dashboard.js?v=20261130-overview"></script>
 </body>
 </html>

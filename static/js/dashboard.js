@@ -223,7 +223,7 @@ async function loadDashboard(courses, silent) {
 
 /* ---------- 렌더링 ---------- */
 function render(d) {
-  renderKpi(d.kpi);
+  renderKpi(d.kpi, d.selected_courses);
   renderOverview(d.overview, d.selected_courses);
   renderCategories(d.categories);
   renderItems(d.items, d.categories);
@@ -235,42 +235,57 @@ function render(d) {
   renderWishedOther(d.wished_other);
 }
 
-// 종합 분석 요약 — 강좌를 선택하면 선택한 강좌 기준, 아니면 전체 데이터 기준.
-// (ANTHROPIC_API_KEY 있으면 AI 요약 / 없으면 자동 요약 문장)
-// 백엔드가 항상 이 3개 라벨로 줄을 시작한다(analyzer.overview_summary / ai_keywords.OVERVIEW_INSTRUCTIONS).
-// 라벨을 색 박스(뱃지)로 감싸 "잘하는 것/문제/할 일"이 한눈에 구분되게 한다.
-const OVERVIEW_LABELS = [
-  { key: "잘하고 있는 것", cls: "ov-good" },
-  { key: "문제가 되는 것", cls: "ov-bad" },
-  { key: "다음에 할 일", cls: "ov-action" },
-];
-
+// 선택한 강좌의 실제 점수·응답으로 요약하고, 원문 근거는 펼쳐서 보여준다.
 function renderOverview(o, selected) {
   const card = $("#overview-card");
   const hint = $("#overview-hint");
   const body = $("#overview-body");
   if (!card || !body) return;
-  if (!o || !o.summary) { card.classList.add("hidden"); return; }
+  if (!o || !o.highlights) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
 
   body.innerHTML = "";
-  o.summary.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
-    const p = document.createElement("p");
-    p.className = "overview-line";
-    const match = OVERVIEW_LABELS.find((l) => line.startsWith(l.key + ":"));
-    if (match) {
-      const label = document.createElement("strong");
-      label.className = match.cls;
-      label.textContent = match.key;
-      p.appendChild(label);
-      const text = document.createElement("span");
-      text.textContent = line.slice(match.key.length + 1).trim();
-      p.appendChild(text);
-    } else {
-      p.textContent = line;
-    }
-    body.appendChild(p);
+  o.highlights.forEach((row) => {
+    const item = document.createElement("article");
+    item.className = "overview-highlight";
+    const label = document.createElement("span");
+    label.className = "overview-label ov-" + row.tone;
+    label.textContent = row.label;
+    const title = document.createElement("h3");
+    title.textContent = row.title;
+    const description = document.createElement("p");
+    description.textContent = row.description;
+    item.append(label, title, description);
+    body.appendChild(item);
   });
+
+  const evidenceList = $("#overview-evidence-list");
+  if (evidenceList) {
+    evidenceList.innerHTML = "";
+    (o.evidence || []).forEach((row) => {
+      const section = document.createElement("section");
+      section.className = "evidence-topic";
+      const title = document.createElement("h4");
+      title.textContent = `${row.topic} · ${row.count}건 / 주관식 ${o.response_count}건`;
+      section.appendChild(title);
+      row.examples.forEach((text) => {
+        const quote = document.createElement("blockquote");
+        quote.textContent = text;
+        section.appendChild(quote);
+      });
+      evidenceList.appendChild(section);
+    });
+    if (!o.evidence || !o.evidence.length) {
+      const empty = document.createElement("p");
+      empty.className = "evidence-note";
+      empty.textContent = o.response_count
+        ? "집계 대상 주제의 언급이 없습니다. 강좌를 선택하면 하단에서 전체 원문을 볼 수 있습니다."
+        : "내용이 있는 주관식 응답이 아직 없습니다.";
+      evidenceList.appendChild(empty);
+    }
+  }
+  const evidenceLabel = $("#overview-evidence-label");
+  if (evidenceLabel) evidenceLabel.textContent = `관련 의견 근거 보기 · 주관식 ${o.response_count}건`;
 
   if (hint) {
     const n = Array.isArray(selected) ? selected.length : 0;
@@ -301,12 +316,13 @@ function renderRawResponses(responses, selected) {
   });
 }
 
-function renderKpi(k) {
+function renderKpi(k, selected) {
   $("#kpi-overall").textContent = (k.overall || 0).toFixed(2);
   $("#kpi-instructor").textContent = (k.instructor || 0).toFixed(2);
   $("#kpi-effect").textContent = (k.effect || 0).toFixed(2);
   $("#kpi-respondents").textContent = k.respondents;
-  $("#kpi-courses-sub").textContent = `${k.course_count}개 강좌`;
+  const n = Array.isArray(selected) ? selected.length : 0;
+  $("#kpi-courses-sub").textContent = n ? `선택한 ${n}개 강좌` : `전체 ${k.course_count}개 강좌`;
 }
 
 function renderCategories(cats) {
