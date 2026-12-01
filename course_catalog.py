@@ -1,4 +1,4 @@
-"""2026 훈련비 회차별 최종 참석인원. EK-72 하위 이슈 제목 및 담당자 확인 기준.
+"""2026 회차별 최종 참석인원. EK-72·EK-70 하위 이슈 및 담당자 확인 기준.
 
 수료인원 = 최종 참석인원(담당자 확인). 모집목표·신청인원은 사용하지 않는다.
 날짜 범위 과정은 설문에 사용된 종료일로 연결한다. 자동 Jira 동기화 자료는 아니다.
@@ -48,6 +48,19 @@ TRAINING_SESSIONS = [
 ]
 
 
+SUPPORT_SESSIONS = [
+    _session("01-29", "노코드 툴을 활용한 앱 개발 교육", 82, "EK-36"),
+    _session("03-26", "AX Literacy 360: AI 기본법·윤리·데이터 리터러시 올인원", 45, "EK-48"),
+    _session("04-22", "실무자를 위한 SonarQube 코드 품질 개선 교육", 18, "EK-199"),
+    _session("06-25", "바이브코딩으로 완성하는 AI 서비스 개발과 품질 관리", 45, "EK-290"),
+    # 담당자 확인: 각 26명. Jira 제목의 합계 54명 대신 확인된 값(총 52명)을 적용한다.
+    _session("08-20", "[SESSION 1] AI 리서치 에이전트 제작ㅣ09:00~13:00", 26, "EK-653"),
+    _session("08-20", "[SESSION 2] AI 데이터 분석 웹서비스 만들기ㅣ14:00~18:00", 26, "EK-653"),
+    _session("09-29", "AI가 일하게 만드는 Codex 실무 과정", 24, "EK-616"),
+    _session("09-30", "바이브코딩을 활용한 웹서비스 제작과 품질 검증", 29, "EK-730"),
+]
+
+
 def course_identity(course):
     match = re.match(r"^(\d{1,2})\s*/\s*(\d{1,2})\s*(?:\([^)]*\))?\s*(.*)$", course.strip())
     if not match:
@@ -61,10 +74,23 @@ def identity_key(date, name):
 
 
 def catalog(survey):
-    return TRAINING_SESSIONS if survey == "training" else []
+    return {"training": TRAINING_SESSIONS, "support": SUPPORT_SESSIONS}.get(survey, [])
 
 
 def session_for(course, survey):
     date, name = course_identity(course)
     key = identity_key(date, name)
-    return next((r for r in catalog(survey) if identity_key(r["date"], r["name"]) == key), None)
+    matches = [r for r in catalog(survey)
+               if identity_key(r["date"], r["name"]) == key
+               or (date is None and identity_key(None, r["name"]) == key)]
+    # 날짜 없는 이름이 여러 회차에 반복되면 어느 회차인지 추정하지 않는다.
+    return matches[0] if len(matches) == 1 else None
+
+
+def course_label(course, survey):
+    meta = session_for(course, survey)
+    date, _ = course_identity(course)
+    if meta and date is None:
+        _, month, day = meta["date"].split("-")
+        return f"{int(month)}/{int(day)} · {course}"
+    return course

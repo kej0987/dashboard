@@ -106,7 +106,7 @@ async function uploadFile(file) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "업로드 실패");
     toast(`'${data.filename}' 업로드 완료 (${data.rows}건)`);
-    populateCourses(data.courses, "전체");
+    populateCourses(data.courses, "전체", data.course_labels);
     $("#side-filename").textContent = data.filename;
     $("#subtitle").textContent = `${data.filename} · 응답 ${data.rows}건`;
     await loadDashboard("전체");
@@ -134,20 +134,21 @@ const REFRESH_MS = 20000;      // 20초마다 새 응답 여부 확인(현재 �
 function shorten(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 
 // 체크박스 목록을 (재)구성한다. keep=true 면 기존 선택을 유지한다.
-function populateCourses(courses, keep) {
+function populateCourses(courses, keep, labels) {
   const s = cur();
   s.allCourses = courses || [];
+  s.courseLabels = labels || s.courseLabels || {};
   if (!keep) s.selectedCourses = [];
   s.selectedCourses = s.selectedCourses.filter((c) => s.allCourses.includes(c));
   const panel = $("#course-ms-panel");
   if (!panel) return;
   panel.innerHTML = "";
   panel.appendChild(makeMsOption("전체", s.selectedCourses.length === 0, true));
-  s.allCourses.forEach((c) => panel.appendChild(makeMsOption(c, s.selectedCourses.includes(c), false)));
+  s.allCourses.forEach((c) => panel.appendChild(makeMsOption(c, s.selectedCourses.includes(c), false, s.courseLabels[c] || c)));
   updateMsLabel();
 }
 
-function makeMsOption(label, checked, isAll) {
+function makeMsOption(label, checked, isAll, displayLabel = label) {
   const row = document.createElement("label");
   row.className = "ms-option";
   const cb = document.createElement("input");
@@ -157,7 +158,7 @@ function makeMsOption(label, checked, isAll) {
   cb.dataset.all = isAll ? "1" : "0";
   cb.addEventListener("change", () => onMsChange(isAll));
   const span = document.createElement("span");
-  span.textContent = label;
+  span.textContent = displayLabel;
   row.appendChild(cb);
   row.appendChild(span);
   return row;
@@ -185,7 +186,7 @@ function updateMsLabel() {
   if (!el) return;
   const sc = cur().selectedCourses;
   if (!sc.length) el.textContent = "전체";
-  else if (sc.length === 1) el.textContent = shorten(sc[0], 26);
+  else if (sc.length === 1) el.textContent = shorten((cur().courseLabels || {})[sc[0]] || sc[0], 26);
   else el.textContent = `${sc.length}개 강좌 선택`;
 }
 
@@ -339,6 +340,12 @@ function renderParticipation(p) {
   const totals = $("#participation-totals");
   const list = $("#participation-rows");
   if (!totals || !list || !p) return;
+  const source = $("#participation-source");
+  if (source) {
+    const issue = currentSurvey === "support" ? "EK-70" : "EK-72";
+    source.textContent = `${issue} 하위 강좌`;
+    source.href = `https://elicer.atlassian.net/browse/${issue}`;
+  }
   totals.replaceChildren();
   list.replaceChildren();
   const rate = p.rate == null ? (p.excess || p.unlinked ? "확인 필요" : "인원 미등록") : `${p.rate.toFixed(1)}%`;
@@ -819,7 +826,7 @@ function init() {
 
 // status 응답으로 강좌 목록/부제목을 갱신한다(기존 선택 유지).
 function applyStatus(s) {
-  populateCourses(s.courses, true);
+  populateCourses(s.courses, true, s.course_labels);
   $("#side-filename").textContent = s.filename;
   $("#subtitle").textContent = `${s.filename} · 응답 ${s.rows}건`;
 }

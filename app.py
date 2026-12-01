@@ -249,7 +249,8 @@ def status(survey: str = Query("training")):
         "has_data": True,
         "filename": st["filename"],
         "rows": int(len(st["df"])),
-        "courses": analyzer.get_courses(st["df"]),
+        "courses": analyzer.get_courses(st["df"], survey),
+        "course_labels": analyzer.get_course_labels(st["df"], survey),
         "version": st["version"],          # 프론트 폴링이 이 값 변화를 감지해 재로드
         "updated_at": st["updated_at"],
         "fetch_error": st["fetch_error"],
@@ -386,9 +387,10 @@ async def upload(file: UploadFile = File(...), survey: str = Query("training")):
         _recompute_locked(survey)
         _persist_locked(survey)
         rows = int(len(st["df"])) if st["df"] is not None else 0
-        courses = analyzer.get_courses(st["df"]) if st["df"] is not None else []
+        courses = analyzer.get_courses(st["df"], survey) if st["df"] is not None else []
 
-    return {"ok": True, "filename": file.filename, "rows": rows, "courses": courses}
+    return {"ok": True, "filename": file.filename, "rows": rows, "courses": courses,
+            "course_labels": {c: analyzer.course_label(c, survey) for c in courses}}
 
 
 if __name__ == "__main__":

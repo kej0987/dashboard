@@ -19,6 +19,7 @@ from collections import Counter
 import pandas as pd
 
 from course_metrics import participation_and_trends, score_distribution
+from course_catalog import course_label, session_for
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +200,11 @@ def get_support_rating_columns(df):
     return cols, meta
 
 
-def _course_date_sort_key(course):
+def _course_date_sort_key(course, survey="training"):
+    meta = session_for(course, survey)
+    if meta:
+        _, month, day = meta["date"].split("-")
+        return (-int(month), -int(day), course)
     # 설문은 연도별로 구분되며 강좌명은 M/D(요일) 형식으로 시작한다.
     match = re.match(r"^(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", course)
     if match:
@@ -209,13 +214,17 @@ def _course_date_sort_key(course):
     return (0, 0, course)  # 날짜 없는 강좌는 마지막에 표시한다.
 
 
-def get_courses(df):
+def get_courses(df, survey="training"):
     course_col = get_course_col(df)
     if not course_col:
         return []
     vals = df[course_col].dropna().astype(str).str.strip()
     vals = vals[vals != ""]
-    return sorted(vals.unique().tolist(), key=_course_date_sort_key)
+    return sorted(vals.unique().tolist(), key=lambda c: _course_date_sort_key(c, survey))
+
+
+def get_course_labels(df, survey="training"):
+    return {course: course_label(course, survey) for course in get_courses(df, survey)}
 
 
 def get_subjective_responses(df):
@@ -550,7 +559,7 @@ def analyze(df, courses=None, filename=None, survey="training"):
     newsletter = newsletter_breakdown(sub[news_col]) if news_col else {"네": 0, "아니오": 0}
 
     # 강좌별 항목 비교 (전체 기준, 카테고리 순 정렬)
-    courses = get_courses(df)
+    courses = get_courses(df, survey)
     ordered_cols = sorted(
         rating_cols,
         key=lambda c: CATEGORY_ORDER.index(meta[c]["category"])

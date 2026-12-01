@@ -21,6 +21,8 @@ def participation_and_trends(df, course_col, rating_cols, selected, survey):
         course = raw_course or "강좌 미기재"
         meta = session_for(course, survey)
         date, name = course_identity(course)
+        if meta:
+            date, name = meta["date"], meta["name"]
         observed_keys.add(identity_key(date, name))
         values = pd.to_numeric(group[rating_cols].stack(), errors="coerce").dropna() if rating_cols else pd.Series(dtype=float)
         rows.append({"course": course, "name": name, "date": date,
